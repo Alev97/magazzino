@@ -1,0 +1,117 @@
+
+tabelle:
+    clienti
+    prodotti
+    categoria -> sottocategoria
+    movimenti
+    ordini
+
+creare un aspetto che scriva in console ogni volta che entra e che esce da un metodo
+
+Programma vendita/banco (negozio multi categoria)
+
+Gestisce il backend di vendita al banco:
+
+Visualizzazione prodotti e disponibilità (interrogazioni magazzino)
+
+	Visualizza per:
+	a) codice prodotto (con disponibilità di magazzino)
+	b) categoria
+	c) categoria e sottocategoria
+
+Vendita fatturazione / banco (registrazione operazioni contabili I.E.: Cassa)
+		con comunicazione al magazzino dello scarico merci
+
+Ordini (con verifica magazzino e quindi eventuale registrazione di ordini sospesi)
+		Ordini con uno o più prodotti
+
+-------------------------------
+
+Programma magazzino (negozio multi categoria)
+
+Gestione categorie prodotti:
+
+Articoli carico/scarico:
+    presenza dei prodotti
+
+Acquisizione ordini da vendita banco per comunicare validazione ordini sospesi.
+
+--------------------------------------------------------------------------
+Entrambi i programmi devono fornire le interfacce REST per comunicare tra loro.
+
+appunti:
+
+public static Rubrica daRubricaDTOARubrica(RubricaDTO dto) {
+		Map<Integer, Contatto> contatti = new HashMap<>();
+		for(ContattoDTO contattodto : dto.getContatti().values())
+			contatti.put(contattodto.getId(), daContattoDTOAContatto(contattodto));
+
+		return new Rubrica(dto.getId(), dto.getProprietario(), dto.getAnno_creazione(), contatti);
+	}
+
+	public static RubricaDTO daRubricaARubricaDTO(Rubrica rubrica) {
+		Map<Integer, ContattoDTO> contatti = new HashMap<>();
+		for(Contatto contatto : rubrica.getContatti().values())
+			contatti.put(contatto.getId(), daContattoAContattoDTO(contatto));
+
+		return new RubricaDTO(rubrica.getId(), rubrica.getProprietario(), rubrica.getAnno_creazione() , contatti);
+	}
+
+metodi per il magazzino:
+
+Gestire prodotti, categorie e sottocategorie
+Tracciare le quantita a magazzino
+Ricevere comunicazioni di vendita e ordini sospesi dal banco
+
+✅ Metodi del Magazzino
+🔹 1. Gestione Catalogo Prodotti
+List<Prodotto> getProdottiPerCategoria(String categoria)
+List<Prodotto> getProdottiPerCategoriaESottocategoria(String categoria, String sottocategoria)
+Prodotto getProdottoByCodice(String codiceProdotto)
+
+🔹 2. Gestione Quantità (Carico/Scarico)
+void caricaProdotto(String codiceProdotto, int quantità)
+void scaricaProdotto(String codiceProdotto, int quantità)
+int getDisponibilitàProdotto(String codiceProdotto)
+
+🔹 3. Gestione Ordini da Banco
+void riceviOrdineSospeso(Ordine ordine) // da banco
+boolean validaOrdine(Ordine ordine)     // controllo finale per evadere ordine
+
+🔹 4. REST Endpoint esposti dal Magazzino
+GET /prodotti/codice/{codice}
+GET /prodotti/categoria/{categoria}
+GET /prodotti/categoria/{categoria}/sottocategoria/{sottocategoria}
+POST /scarica – riceve scarico prodotti post vendita
+POST /ordini-sospesi – riceve ordini sospesi dal banco
+
+
+
+metodi del banco:
+
+Interfaccia di vendita al cliente
+Visualizzazione prodotti (consultando il magazzino)
+Registrazione vendite
+Gestione ordini e invio ordini sospesi
+
+✅ Metodi del Banco
+ 0. Insert Cliente
+
+🔹 1. Visualizzazione Prodotti (via REST verso Magazzino)
+isualizzaPerCodice(String codice)
+List<Prodotto> visualizzaPerCategoria(String categoria)
+List<Prodotto> visualizzaPerCategoriaESottocategoria(String categoria, String sottocategoria)
+
+🔹 2. Vendita e Fatturazione
+void registraVendita(List<Prodotto> prodottiVenduti)
+void comunicaScaricoAlMagazzino(List<Prodotto> prodottiVenduti)
+
+🔹 3. Gestione Ordini Cliente
+void creaOrdine(List<Prodotto> prodottiRichiesti)
+boolean verificaDisponibilitàOrdine(Ordine ordine)
+void inviaOrdineSospesoAlMagazzino(Ordine ordine)
+
+🔹 4. REST Endpoint esposti dal Banco
+POST /vendita – registra una vendita
+POST /ordini – crea un ordine
+GET /prodotti/... – proxy verso magazzino
